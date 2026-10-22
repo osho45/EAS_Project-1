@@ -1,0 +1,76 @@
+{
+  "database": "healthcare_sql_ai",
+  "source_rows": {
+    "stage_patients": 100,
+    "stage_admissions": 372,
+    "stage_diagnoses": 372,
+    "stage_labs": 111483
+  },
+  "table_rows": {
+    "stage_patients": 100,
+    "stage_admissions": 372,
+    "stage_diagnoses": 372,
+    "stage_labs": 111483,
+    "genders": 2,
+    "races": 4,
+    "marital_statuses": 6,
+    "languages": 4,
+    "lab_units": 14,
+    "lab_tests": 35,
+    "diagnosis_codes": 349,
+    "patients": 100,
+    "admissions": 372,
+    "admission_primary_diagnoses": 372,
+    "admission_lab_results": 111483
+  },
+  "total_table_rows": 225068,
+  "core_rows": {
+    "patients": 100,
+    "admissions": 372,
+    "admission_primary_diagnoses": 372,
+    "admission_lab_results": 111483
+  },
+  "source_stage_differences": {
+    "stage_patients": 0,
+    "stage_admissions": 0,
+    "stage_diagnoses": 0,
+    "stage_labs": 0
+  },
+  "stage_duplicate_keys": {
+    "patients": 0,
+    "admissions": 0,
+    "diagnoses": 0,
+    "labs": 0
+  },
+  "source_to_core_differences": {
+    "patients": 0,
+    "admissions": 0,
+    "diagnoses": 0,
+    "labs": 0
+  },
+  "core_duplicate_keys": {
+    "patients": 0,
+    "admissions": 0,
+    "diagnoses": 0,
+    "labs": 0
+  },
+  "constraint_counts": {
+    "f": 10,
+    "n": 27,
+    "p": 10,
+    "u": 7
+  },
+  "unvalidated_foreign_keys": 0,
+  "orphan_counts": {
+    "admissions_without_patient": 0,
+    "diagnoses_without_admission": 0,
+    "labs_without_admission": 0
+  },
+  "reader_is_read_only": true,
+  "reader_can_select_patients": true,
+  "reader_can_insert_patients": false,
+  "reader_can_create_in_public_schema": false,
+  "reference_total_patients": 100,
+  "reference_total_patients_seconds": 0.0021,
+  "reference_total_admissions": 372
+}

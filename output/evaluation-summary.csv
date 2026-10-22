@@ -1,0 +1,3 @@
+question,generated_result,reference_result,correct
+How many patients are in the database?,100,100,yes
+"How many distinct admissions have both a primary diagnosis and at least one lab result, joining patients, admissions, diagnoses, and labs?",7,372,no

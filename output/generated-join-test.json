@@ -1,0 +1,12 @@
+{
+  "question": "How many distinct admissions have both a primary diagnosis and at least one lab result, joining patients, admissions, diagnoses, and labs?",
+  "generated_sql": "SELECT COUNT(DISTINCT a.admission_id) AS distinct_admissions\nFROM admissions a\nJOIN admission_primary_diagnoses apd ON a.patient_id = apd.patient_id AND a.admission_id = apd.admission_id\nJOIN admission_lab_results alr ON a.patient_id = alr.patient_id AND a.admission_id = alr.admission_id\nJOIN patients p ON a.patient_id = p.patient_id\nLIMIT 100;",
+  "generated_result": 7,
+  "reference_result": 372,
+  "execution_seconds": 0.1041,
+  "numeric_result_matches": false,
+  "distinct_admission_ids": 7,
+  "distinct_composite_admission_keys": 372,
+  "semantic_issue": "Generated SQL counts only admission_id, but the schema defines a composite (patient_id, admission_id) admission key.",
+  "generation_seconds": 1.7168
+}

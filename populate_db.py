@@ -431,4 +431,4 @@ if __name__ == "__main__":
     build_facts(conn)
     conn.close()
     
-    print("\n✅ Database migration complete!")
+    print("\nDatabase migration complete!")

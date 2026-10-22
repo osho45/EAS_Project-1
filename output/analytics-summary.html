@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Healthcare SQL Assistant — verified local analytics</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f3f6fb;color:#1c2c43;font:16px/1.45 Arial,Helvetica,sans-serif}
+.page{max-width:1350px;margin:0 auto;padding:42px 46px 40px} .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#168486}
+h1{font-size:36px;line-height:1.1;margin:7px 0 10px;letter-spacing:-.035em} .subtitle{color:#5c6b81;margin:0 0 28px;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px} .kpi,.card{background:white;border:1px solid #e3eaf2;border-radius:17px;box-shadow:0 8px 28px rgba(35,53,79,.045)}
+.kpi{padding:22px 24px} .kpi .number{font-size:34px;font-weight:750;line-height:1.1;letter-spacing:-.03em;color:#143653} .kpi .label{color:#617086;font-size:13px;margin-top:8px}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-bottom:18px} .card{padding:23px 25px} h2{font-size:18px;letter-spacing:-.01em;margin:0 0 5px;color:#203751}
+.hint{font-size:13px;color:#738198;margin:0 0 22px} .bar-row{display:grid;grid-template-columns:240px 1fr 52px;gap:12px;align-items:center;margin:12px 0;font-size:13px}
+.bar-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#40536a} .bar-track{height:12px;background:#eaf0f5;border-radius:20px;overflow:hidden} .bar-fill{height:100%;border-radius:20px} .teal{background:linear-gradient(90deg,#20a7a0,#2bc5b7)} .blue{background:linear-gradient(90deg,#4477d8,#78a4ed)} .bar-value{text-align:right;font-variant-numeric:tabular-nums;color:#3d526c;font-weight:700}
+.gender .bar-row{grid-template-columns:58px 1fr 39px} .checks{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px} .chip{padding:8px 11px;border-radius:9px;background:#e6f5f1;color:#187568;font-size:12px;font-weight:700}
+.bottom{display:grid;grid-template-columns:1.45fr 1fr;gap:18px} table{border-collapse:collapse;width:100%;font-size:13px} th,td{padding:10px 8px;border-bottom:1px solid #e9eef4;text-align:left} th{color:#738198;font-size:11px;letter-spacing:.06em;text-transform:uppercase} td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700} .good{color:#12816a} .bad{color:#b46c23} .notice{font-size:13px;color:#66758b;margin:16px 0 0} .statline{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e9eef4;font-size:14px} .statline strong{color:#24415e}
+footer{margin-top:22px;color:#7e8da1;font-size:12px} @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid,.bottom{grid-template-columns:1fr}}
+</style></head><body><main class="page">
+<div class="eyebrow">Verified local database · aggregate results only</div>
+<h1>Healthcare SQL Assistant</h1><p class="subtitle">Dataset load, data integrity, and a small generated-SQL check</p>
+<section class="kpis">
+<div class="kpi"><div class="number">100</div><div class="label">Patients</div></div>
+<div class="kpi"><div class="number">372</div><div class="label">Admissions and primary diagnoses</div></div>
+<div class="kpi"><div class="number">111,483</div><div class="label">Laboratory results</div></div>
+<div class="kpi"><div class="number">225,068</div><div class="label">Rows across 15 tables, including staging</div></div>
+</section>
+<section class="grid">
+<div class="card"><h2>Most recorded lab tests</h2><p class="hint">Top five by result count · read-only reference query</p><div class="bar-row"><div class="bar-label">CBC: NEUTROPHILS</div><div class="bar-track"><div class="bar-fill teal" style="width:100.0%"></div></div><div class="bar-value">3,224</div></div>
+<div class="bar-row"><div class="bar-label">METABOLIC: CARBON DIOXIDE</div><div class="bar-track"><div class="bar-fill teal" style="width:99.8%"></div></div><div class="bar-value">3,218</div></div>
+<div class="bar-row"><div class="bar-label">URINALYSIS: WHITE BLOOD CELLS</div><div class="bar-track"><div class="bar-fill teal" style="width:99.8%"></div></div><div class="bar-value">3,218</div></div>
+<div class="bar-row"><div class="bar-label">CBC: HEMATOCRIT</div><div class="bar-track"><div class="bar-fill teal" style="width:99.6%"></div></div><div class="bar-value">3,211</div></div>
+<div class="bar-row"><div class="bar-label">CBC: ABSOLUTE NEUTROPHILS</div><div class="bar-track"><div class="bar-fill teal" style="width:99.6%"></div></div><div class="bar-value">3,210</div></div></div>
+<div class="card gender"><h2>Patient gender distribution</h2><p class="hint">100 patient records in the loaded dataset</p><div class="bar-row"><div class="bar-label">Female</div><div class="bar-track"><div class="bar-fill blue" style="width:52.0%"></div></div><div class="bar-value">52</div></div>
+<div class="bar-row"><div class="bar-label">Male</div><div class="bar-track"><div class="bar-fill blue" style="width:48.0%"></div></div><div class="bar-value">48</div></div><div class="checks"><span class="chip">0 duplicate keys</span><span class="chip">0 orphan records</span><span class="chip">10 validated foreign keys</span></div></div>
+</section>
+<section class="bottom">
+<div class="card"><h2>Generated SQL answer check</h2><p class="hint">Two aggregate questions; this sample is too small for a general accuracy claim</p>
+<table><thead><tr><th>Question</th><th>Generated</th><th>Reference</th><th>Match</th></tr></thead><tbody>
+<tr><td>Patient count</td><td class="num">100</td><td class="num">100</td><td class="good">Yes</td></tr>
+<tr><td>Admissions with diagnosis and lab</td><td class="num">7</td><td class="num">372</td><td class="bad">No</td></tr>
+</tbody></table><p class="notice">The second query counted admission_id alone; the true key is (patient_id, admission_id).</p></div>
+<div class="card"><h2>Validation summary</h2><p class="hint">From source files and PostgreSQL checks</p>
+<div class="statline"><span>Source files</span><strong>4 TSV files</strong></div>
+<div class="statline"><span>Source / core records</span><strong>112,327 each</strong></div>
+<div class="statline"><span>Source-to-core differences</span><strong>0</strong></div>
+<div class="statline"><span>Reference SQL checks</span><strong>10 passed</strong></div>
+<div class="statline"><span>Generated SQL execution</span><strong>2 / 2 passed</strong></div>
+</div></section>
+<footer>Separate validation artifact; charts are not features of the Streamlit app. No patient-level data is shown.</footer>
+</main></body></html>

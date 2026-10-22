@@ -1,0 +1,34 @@
+{
+  "generated_questions_tested": 2,
+  "valid_sql_queries": 2,
+  "sql_execution_successes": 2,
+  "correct_answers": 1,
+  "sql_execution_success_rate": "2/2 (100%)",
+  "answer_correctness_rate": "1/2 (50%)",
+  "sample_limit": "Two aggregate questions only; one browser result reported by the user and one agent-captured generation.",
+  "patient_count_test": {
+    "question": "How many patients are in the database?",
+    "generated_sql": "SELECT COUNT(*) AS total_patients\nFROM patients;",
+    "generated_result": 100,
+    "reference_result": 100,
+    "execution_seconds": 0.0018,
+    "browser_result_reported_by_user": 100,
+    "correct": true
+  },
+  "four_table_join_test": {
+    "question": "How many distinct admissions have both a primary diagnosis and at least one lab result, joining patients, admissions, diagnoses, and labs?",
+    "generated_sql": "SELECT COUNT(DISTINCT a.admission_id) AS distinct_admissions\nFROM admissions a\nJOIN admission_primary_diagnoses apd ON a.patient_id = apd.patient_id AND a.admission_id = apd.admission_id\nJOIN admission_lab_results alr ON a.patient_id = alr.patient_id AND a.admission_id = alr.admission_id\nJOIN patients p ON a.patient_id = p.patient_id\nLIMIT 100;",
+    "generated_result": 7,
+    "reference_result": 372,
+    "execution_seconds": 0.1041,
+    "numeric_result_matches": false,
+    "distinct_admission_ids": 7,
+    "distinct_composite_admission_keys": 372,
+    "semantic_issue": "Generated SQL counts only admission_id, but the schema defines a composite (patient_id, admission_id) admission key.",
+    "generation_seconds": 1.7168
+  },
+  "empty_query_returns_zero_rows": true,
+  "invalid_query_returns_no_dataframe": true,
+  "valid_query_after_error_returns_100": true,
+  "prompt_change_retested_with_model": false
+}

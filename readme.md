@@ -19,6 +19,8 @@ Healthcare records often span several related tables: patients have admissions, 
 
 The app does not provide charts, exports, persistent query history, or code-enforced read-only SQL validation.
 
+See the [local verification report](output/verification-report.md) for measured database counts, functional checks, and the limits of the two-question SQL-generation sample.
+
 ## Technology Stack
 
 | Technology | Verified role |
@@ -35,7 +37,7 @@ Dependencies are listed in [`requirements.txt`](requirements.txt). The [developm
 
 ## Healthcare Dataset
 
-The four included files are tab-separated text files with a header row. The counts below are **source-file row counts**, not verified PostgreSQL table counts. Dataset provenance, licensing, and whether the records are real, synthetic, or de-identified are not documented in this repository. No patient-level values are reproduced here.
+The four included files are tab-separated text files with a header row. The counts below were checked against both the source files and a local PostgreSQL load. Dataset provenance, licensing, and whether the records are real, synthetic, or de-identified are not documented in this repository. No patient-level values are reproduced here.
 
 | File | Rows | Columns | Role |
 | --- | ---: | --- | --- |
@@ -84,7 +86,7 @@ The arrows above represent **database-enforced foreign keys** in the core and lo
 4. `load_entities` inserts patients and admissions, resolving demographic lookup IDs.
 5. `build_facts` inserts primary diagnoses and lab results, resolving diagnosis codes and lab test IDs.
 
-The code uses primary keys, `UNIQUE` constraints, and `ON CONFLICT DO NOTHING` in several inserts. These can make final database row counts lower than raw source counts; no database snapshot is included to verify final counts.
+The code uses primary keys, `UNIQUE` constraints, and `ON CONFLICT DO NOTHING` in several inserts. These can make final database row counts lower than raw source counts. In the local validation load, the four core table counts matched their corresponding source files exactly.
 
 ## System Architecture
 
@@ -101,7 +103,7 @@ flowchart LR
     Loader --> DB
 ```
 
-The database loader is separate from the interactive app. `utils.py` reads `.env` for the loader and connection-test script. `streamlit_app.py` reads its API key, password hash, and database settings from Streamlit secrets. Its SQL prompt is hard-coded in the app; it does not inspect the live schema at runtime.
+The database loader is separate from the interactive app. `utils.py` reads `.env` for the loader and connection-test script. `streamlit_app.py` reads its password hash and database settings from Streamlit secrets; it accepts the OpenAI API key from Streamlit secrets or `.env`. Its SQL prompt is hard-coded in the app; it does not inspect the live schema at runtime.
 
 ## How the Application Works
 
@@ -119,7 +121,7 @@ History is not persisted to PostgreSQL or a file, and the result tables are not 
 
 The app calls `client.chat.completions.create` using **`gpt-4o-mini`**, temperature **0.1**, and `max_tokens=1000`. Its prompt includes the table names and relevant columns, relationships, and date calculations. It asks for SQL only and suggests `LIMIT 100` for large queries. These are **instructions to the model**, not enforced query checks.
 
-`extract_sql_from_response` strips surrounding whitespace and tries to remove a Markdown `sql` code fence. The returned SQL remains editable. The app does not parse or validate it, restrict statements to `SELECT`, enforce a row limit, or parameterize a model-generated query. The database account's privileges determine what a submitted statement can do. API and database exceptions are shown in the UI. On an OpenAI API exception, the current function returns a two-element tuple instead of a SQL string, which can cause the UI to mishandle that error path.
+`extract_sql_from_response` strips surrounding whitespace and a complete Markdown SQL code fence when present. The returned SQL remains editable. The app does not parse or validate it, restrict statements to `SELECT`, enforce a row limit, or parameterize a model-generated query. The database account's privileges determine what a submitted statement can do. API and database exceptions are shown in the UI; failed API calls return no SQL, and failed database queries roll back the connection.
 
 ## Example Healthcare Questions
 
@@ -149,11 +151,12 @@ AI-SQL-Assistant-Healthcare-Data/
 |-- requirements.txt                       Python dependencies
 |-- sample.env                             Configuration template
 |-- .gitignore                             Local secrets and cache exclusions
+|-- output/                                UI screenshots, aggregate analytics, and validation results
 `-- .devcontainer/
     `-- devcontainer.json                  Development environment and port forwarding
 ```
 
-No application screenshots, saved query outputs, or evaluation reports are checked in.
+Local UI screenshots, aggregate analytics exports, database validation, and a two-question generated-SQL evaluation are saved in `output/`. The evaluation is a small observed sample, not a general model benchmark.
 
 ## Installation and Setup
 
@@ -185,7 +188,7 @@ python -m pip install -r requirements.txt
 
 ### Environment Variables
 
-[`sample.env`](sample.env) lists all six configuration values. The loader and database test read `.env` through `python-dotenv`; the Streamlit app reads the same names from `.streamlit/secrets.toml` through `st.secrets`. Configure both files when running all components. Both are ignored by Git.
+[`sample.env`](sample.env) lists all six configuration values. The loader and database test read `.env` through `python-dotenv`; the Streamlit app reads database credentials and the login hash from `.streamlit/secrets.toml` through `st.secrets`. It accepts `OPENAI_API_KEY` from Streamlit secrets or `.env`. Configure both files when running all components. Both are ignored by Git.
 
 | Setting | Purpose | Required for |
 | --- | --- | --- |
@@ -212,7 +215,7 @@ New-Item -ItemType Directory -Force .streamlit | Out-Null
 Copy-Item sample.env .streamlit/secrets.toml
 ```
 
-Fill in the database settings in both files and the OpenAI key and hash in `.streamlit/secrets.toml`. The `KEY="value"` syntax in `sample.env` is also valid for the TOML secrets file. The loader needs create, drop, and insert privileges; the app can use a separate read-only database account in its secrets file. Run `python generate_password.py` to enter a login password privately, then copy its printed bcrypt hash into `HASHED_PASSWORD`. Never put a plaintext login password or API key in version control.
+Fill in the database settings in both files and put the OpenAI key in either `.env` or `.streamlit/secrets.toml`. The `KEY="value"` syntax in `sample.env` is also valid for the TOML secrets file. The loader needs create, drop, and insert privileges; the app can use a separate read-only database account in its secrets file. Run `python generate_password.py` to enter and confirm a login password privately; it writes the bcrypt hash directly into `.streamlit/secrets.toml` without printing it. Never put a plaintext login password or API key in version control.
 
 ## Running the Application
 
@@ -240,9 +243,9 @@ Open the local address printed by Streamlit, usually `http://localhost:8501`. Lo
 
 ## Authentication and Security
 
-`generate_password.py` hashes an interactively entered password with bcrypt and a generated salt. The app compares that password against the hash in Streamlit secrets and stores a Boolean login flag in session state. It has one shared password rather than individual users, roles, or an application-level rate limit.
+`generate_password.py` hashes an interactively entered password with bcrypt and a generated salt, then saves the hash to the ignored Streamlit secrets file. The app compares the entered password against that hash and stores a Boolean login flag in session state. It has one shared password rather than individual users, roles, or an application-level rate limit.
 
-The web app loads credentials from `st.secrets`; `.env` is used by the standalone scripts. The app caches one psycopg2 connection and displays database and API exception text to the user. It does **not** enforce read-only queries, a SQL allowlist, or a hard execution limit. A least-privilege PostgreSQL role is therefore essential before exposing the app to others. The development container disables Streamlit CORS and XSRF protection in its preview command, so that configuration is appropriate only for a trusted development context.
+The web app loads database credentials from `st.secrets`; `.env` is used by the standalone scripts and can supply the OpenAI key. The app caches one psycopg2 connection and displays database and API exception text to the user. It does **not** enforce read-only queries, a SQL allowlist, or a hard execution limit. A least-privilege PostgreSQL role is therefore essential before exposing the app to others. The development container disables Streamlit CORS and XSRF protection in its preview command, so that configuration is appropriate only for a trusted development context.
 
 The files contain healthcare-oriented identifiers and dates of birth. Their provenance and privacy status are not documented. Review permissions, data handling, and any applicable privacy obligations before sharing data or a live instance; this project does not establish clinical suitability or regulatory compliance.
 
@@ -256,18 +259,34 @@ There is no automated application test suite or saved natural-language-to-SQL ev
 
 ## Results and Capabilities
 
-The checked-in source contains **100 patient**, **372 admission**, **372 primary-diagnosis**, and **111,483 lab** rows. Source admission keys and diagnosis admission keys are unique within their respective files. These counts were read from the files; final inserted PostgreSQL row counts have not been verified. The application can display a successful SQL query's DataFrame, row count, and recent session history, but no example results, query-generation accuracy, execution-success rate, or response-time measurements are saved.
+The checked-in source contains **100 patient**, **372 admission**, **372 primary-diagnosis**, and **111,483 lab** rows. In a local load into the dedicated `healthcare_sql_ai` database, all four staging and core counts matched those source counts. The seven lookup tables contained 2 genders, 4 races, 6 marital statuses, 4 languages, 14 lab units, 35 lab tests, and 349 diagnosis codes. That is **15 tables and 225,068 rows in total**, including both staging and core copies of source records. No duplicate source keys or broken core admission relationships were found. The aggregate-only [database validation](output/database-validation.json) records these checks.
 
-No screenshots are present. Useful future captures would show the login screen, a generated SQL review screen, and an aggregate result table, with patient identifiers and credentials excluded.
+Ten independently written [reference queries](output/reference-queries.json) ran successfully against the read-only app role, covering patient and admission counts, admissions per patient, diagnosis frequency, lab counts, demographics, admissions by year, and a four-core-table join. Separately, two OpenAI-generated aggregate queries were executed and compared with reference answers: both ran, but only the patient-count answer was correct. The four-table query returned **7** instead of **372** because it counted `admission_id` alone, although an admission's key is `(patient_id, admission_id)`. The [generated-SQL evaluation](output/generated-sql-evaluation.json) records this small sample. The prompt now emphasizes the composite key; that change has not been retested with OpenAI. The app's query function also handled an empty result and recovered after an invalid read-only query.
+
+### Screenshots and analytics
+
+The screenshots show the real Streamlit login page and a temporary local capture session of the app. The authenticated views were seeded with the previously generated patient-count SQL, and **Run Query** executed that SQL against the local PostgreSQL database. No new OpenAI request was made for these captures. The images contain aggregate results only, without credentials or patient-level records.
+
+| Login | SQL review |
+| --- | --- |
+| ![Healthcare assistant login screen](output/login-screen.png) | ![Question and previously generated SQL in the app workspace](output/sql-workspace.png) |
+
+![Patient count result showing 100 patients](output/patient-count-result.png)
+
+The separate analytics summary below visualizes the verified aggregate results. It is a static validation artifact, not a charting feature of the Streamlit app. The generated-SQL comparison includes the incorrect four-table answer so the observed limitation remains visible.
+
+![Aggregate healthcare database validation and generated-SQL comparison](output/analytics-summary.png)
+
+Open the [interactive HTML summary](output/analytics-summary.html) or download the aggregate CSV exports: [table counts](output/table-counts.csv), [top lab tests](output/top-lab-tests.csv), [gender counts](output/gender-counts.csv), and [generated-SQL evaluation](output/evaluation-summary.csv).
 
 ## Limitations
 
 - Generated SQL can be incorrect, and the hard-coded prompt schema can drift from the actual database. The prompt's `LIMIT 100` is not enforced by code.
 - Arbitrary edited SQL is sent to PostgreSQL with the app account's permissions; no read-only validation is implemented.
-- An OpenAI exception returns a tuple instead of a SQL string, so the UI may mishandle that failure path. Query failures are displayed but the cached database connection is not explicitly rolled back.
+- API and database errors are displayed to the user, which can expose implementation details. The app still caches a single database connection across queries.
 - Login is a shared password without per-user identity; query history exists only for the current Streamlit session.
 - The checked-in devcontainer uses Python 3.11, while the app's f-string syntax requires Python 3.12+, and its preview command disables CORS and XSRF protection.
-- Dataset provenance, license, privacy status, live database counts, query examples, screenshots, and quality metrics are not documented or saved.
+- Dataset provenance, license, and privacy status are not documented. Two generated questions are insufficient to establish general model accuracy; only one model-generation duration was measured, and no end-to-end UI response-time benchmark exists.
 
 ## Future Improvements
 

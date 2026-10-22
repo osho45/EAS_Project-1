@@ -1,0 +1,16 @@
+group,table,rows
+Staging,stage_patients,100
+Staging,stage_admissions,372
+Staging,stage_diagnoses,372
+Staging,stage_labs,111483
+Lookup,genders,2
+Lookup,races,4
+Lookup,marital_statuses,6
+Lookup,languages,4
+Lookup,lab_units,14
+Lookup,lab_tests,35
+Lookup,diagnosis_codes,349
+Core,patients,100
+Core,admissions,372
+Core,admission_primary_diagnoses,372
+Core,admission_lab_results,111483

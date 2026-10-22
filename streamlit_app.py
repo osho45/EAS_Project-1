@@ -2,15 +2,21 @@ import re
 import streamlit as st
 import pandas as pd
 import psycopg2
-from dotenv import load_dotenv
+from dotenv import load_dotenv, dotenv_values
 from openai import OpenAI
 import os
 import bcrypt
+from urllib.parse import quote
+from pathlib import Path
 
 
 load_dotenv()  # reads variables from a .env file and sets them in os.environ
 
-OPENAI_API_KEY = st.secrets["OPENAI_API_KEY"]
+OPENAI_API_KEY = (
+    st.secrets.get("OPENAI_API_KEY")
+    or os.getenv("OPENAI_API_KEY")
+    or dotenv_values(Path(__file__).with_name(".env")).get("OPENAI_API_KEY")
+)
 HASHED_PASSWORD = st.secrets["HASHED_PASSWORD"].encode("utf-8")
 
 
@@ -39,7 +45,7 @@ CORE TABLES:
   )
 
 - admissions (
-    patient_id TEXT,
+    patient_id TEXT (FK to patients),
     admission_id INTEGER,
     admission_start TIMESTAMP,
     admission_end TIMESTAMP,
@@ -50,7 +56,8 @@ CORE TABLES:
     patient_id TEXT,
     admission_id INTEGER,
     diagnosis_code TEXT (FK to diagnosis_codes),
-    PRIMARY KEY (patient_id, admission_id)
+    PRIMARY KEY (patient_id, admission_id),
+    FOREIGN KEY (patient_id, admission_id) REFERENCES admissions
   )
 
 - admission_lab_results (
@@ -58,11 +65,14 @@ CORE TABLES:
     admission_id INTEGER,
     lab_test_id INTEGER (FK to lab_tests),
     lab_value REAL,
-    lab_datetime TIMESTAMP
+    lab_datetime TIMESTAMP,
+    FOREIGN KEY (patient_id, admission_id) REFERENCES admissions
   )
 
 IMPORTANT NOTES:
 - Use JOINs to get descriptive values from lookup tables
+- admission_id repeats across patients; an admission is identified by (patient_id, admission_id)
+- For distinct admission counts, count DISTINCT (patient_id, admission_id), not admission_id alone
 - patient_dob, admission_start, admission_end, and lab_datetime are TIMESTAMP types
 - To calculate age: EXTRACT(YEAR FROM AGE(patient_dob))
 - To calculate length of stay: EXTRACT(EPOCH FROM (admission_end - admission_start)) / 86400 (gives days)
@@ -119,7 +129,10 @@ def get_db_url():
     POSTGRES_SERVER = st.secrets["POSTGRES_SERVER"]
     POSTGRES_DATABASE = st.secrets["POSTGRES_DATABASE"]
 
-    DATABASE_URL = f"postgresql://{POSTGRES_USERNAME}:{POSTGRES_PASSWORD}@{POSTGRES_SERVER}/{POSTGRES_DATABASE}"
+    DATABASE_URL = (
+        f"postgresql://{quote(POSTGRES_USERNAME, safe='')}:{quote(POSTGRES_PASSWORD, safe='')}"
+        f"@{POSTGRES_SERVER}/{quote(POSTGRES_DATABASE, safe='')}"
+    )
 
     return DATABASE_URL
 
@@ -147,6 +160,7 @@ def run_query(sql):
         df = pd.read_sql_query(sql, conn)
         return df
     except Exception as e:
+        conn.rollback()
         st.error(f"Error executing query: {e}")
         return None 
     
@@ -154,15 +168,17 @@ def run_query(sql):
 @st.cache_resource
 def get_openai_client():
     """Create and cache OpenAI client."""
+    if not OPENAI_API_KEY:
+        raise ValueError("OPENAI_API_KEY is missing from Streamlit secrets and .env")
     return OpenAI(api_key=OPENAI_API_KEY)
 
 def extract_sql_from_response(response_text):
-    clean_sql = re.sub(r"^```sql\s*|\s*```$", "", response_text, flags=re.IGNORECASE | re.MULTILINE).strip()
-    return clean_sql
+    sql = (response_text or "").strip()
+    match = re.fullmatch(r"```(?:sql)?\s*\n(.*?)\n```", sql, flags=re.IGNORECASE | re.DOTALL)
+    return match.group(1).strip() if match else sql
 
 
 def generate_sql_with_gpt(user_question):
-    client = get_openai_client()
     prompt = f"""You are a PostgreSQL expert. Given the following database schema and a user's question, generate a valid PostgreSQL query.
 
 {DATABASE_SCHEMA}
@@ -181,6 +197,7 @@ Requirements:
 Generate the SQL query:"""
 
     try:
+        client = get_openai_client()
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
@@ -196,7 +213,7 @@ Generate the SQL query:"""
     
     except Exception as e:
         st.error(f"Error calling OpenAI API: {e}")
-        return None, None
+        return None
 
 def main():
     require_login()

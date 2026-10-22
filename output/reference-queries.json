@@ -1,0 +1,432 @@
+[
+  {
+    "question": "How many patients are in the database?",
+    "reference_sql": "SELECT count(*) AS patient_count FROM patients",
+    "columns": [
+      "patient_count"
+    ],
+    "rows": [
+      [
+        "100"
+      ]
+    ],
+    "seconds": 0.0185
+  },
+  {
+    "question": "How many hospital admissions are in the database?",
+    "reference_sql": "SELECT count(*) AS admission_count FROM admissions",
+    "columns": [
+      "admission_count"
+    ],
+    "rows": [
+      [
+        "372"
+      ]
+    ],
+    "seconds": 0.004
+  },
+  {
+    "question": "What is the average number of admissions per patient, including patients with zero admissions?",
+    "reference_sql": "SELECT avg(admission_count) AS average_admissions_per_patient FROM (SELECT p.patient_id, count(a.admission_id) AS admission_count FROM patients p LEFT JOIN admissions a ON a.patient_id=p.patient_id GROUP BY p.patient_id) x",
+    "columns": [
+      "average_admissions_per_patient"
+    ],
+    "rows": [
+      [
+        "3.7200000000000000"
+      ]
+    ],
+    "seconds": 0.0084
+  },
+  {
+    "question": "How many primary diagnosis records are there?",
+    "reference_sql": "SELECT count(*) AS diagnosis_record_count FROM admission_primary_diagnoses",
+    "columns": [
+      "diagnosis_record_count"
+    ],
+    "rows": [
+      [
+        "372"
+      ]
+    ],
+    "seconds": 0.0026
+  },
+  {
+    "question": "What are the five most common primary diagnosis codes?",
+    "reference_sql": "SELECT d.diagnosis_code, count(*) AS diagnosis_count FROM admission_primary_diagnoses d GROUP BY d.diagnosis_code ORDER BY diagnosis_count DESC, d.diagnosis_code LIMIT 5",
+    "columns": [
+      "diagnosis_code",
+      "diagnosis_count"
+    ],
+    "rows": [
+      [
+        "Z22.31",
+        "3"
+      ],
+      [
+        "C18.3",
+        "2"
+      ],
+      [
+        "C40.11",
+        "2"
+      ],
+      [
+        "C94.32",
+        "2"
+      ],
+      [
+        "D31.41",
+        "2"
+      ]
+    ],
+    "seconds": 0.0009
+  },
+  {
+    "question": "Which five lab tests have the most recorded results?",
+    "reference_sql": "SELECT t.lab_name, count(*) AS result_count FROM admission_lab_results r JOIN lab_tests t ON t.lab_test_id=r.lab_test_id GROUP BY t.lab_name ORDER BY result_count DESC, t.lab_name LIMIT 5",
+    "columns": [
+      "lab_name",
+      "result_count"
+    ],
+    "rows": [
+      [
+        "CBC: NEUTROPHILS",
+        "3224"
+      ],
+      [
+        "METABOLIC: CARBON DIOXIDE",
+        "3218"
+      ],
+      [
+        "URINALYSIS: WHITE BLOOD CELLS",
+        "3218"
+      ],
+      [
+        "CBC: HEMATOCRIT",
+        "3211"
+      ],
+      [
+        "CBC: ABSOLUTE NEUTROPHILS",
+        "3210"
+      ]
+    ],
+    "seconds": 0.0516
+  },
+  {
+    "question": "What is the average number of lab results per admission, including admissions with none?",
+    "reference_sql": "SELECT avg(result_count) AS average_lab_results_per_admission FROM (SELECT a.patient_id, a.admission_id, count(r.lab_test_id) AS result_count FROM admissions a LEFT JOIN admission_lab_results r ON r.patient_id=a.patient_id AND r.admission_id=a.admission_id GROUP BY a.patient_id, a.admission_id) x",
+    "columns": [
+      "average_lab_results_per_admission"
+    ],
+    "rows": [
+      [
+        "299.6854838709677419"
+      ]
+    ],
+    "seconds": 0.0729
+  },
+  {
+    "question": "How many patients are there in each gender group?",
+    "reference_sql": "SELECT g.gender_desc, count(*) AS patient_count FROM patients p LEFT JOIN genders g ON g.gender_id=p.patient_gender GROUP BY g.gender_desc ORDER BY patient_count DESC, g.gender_desc",
+    "columns": [
+      "gender_desc",
+      "patient_count"
+    ],
+    "rows": [
+      [
+        "Female",
+        "52"
+      ],
+      [
+        "Male",
+        "48"
+      ]
+    ],
+    "seconds": 0.0025
+  },
+  {
+    "question": "How many admissions started in each year?",
+    "reference_sql": "SELECT extract(year from admission_start)::int AS admission_year, count(*) AS admission_count FROM admissions GROUP BY admission_year ORDER BY admission_year",
+    "columns": [
+      "admission_year",
+      "admission_count"
+    ],
+    "rows": [
+      [
+        "1941",
+        "1"
+      ],
+      [
+        "1942",
+        "1"
+      ],
+      [
+        "1944",
+        "1"
+      ],
+      [
+        "1945",
+        "2"
+      ],
+      [
+        "1947",
+        "1"
+      ],
+      [
+        "1948",
+        "1"
+      ],
+      [
+        "1949",
+        "2"
+      ],
+      [
+        "1950",
+        "1"
+      ],
+      [
+        "1951",
+        "1"
+      ],
+      [
+        "1952",
+        "1"
+      ],
+      [
+        "1953",
+        "2"
+      ],
+      [
+        "1954",
+        "1"
+      ],
+      [
+        "1956",
+        "2"
+      ],
+      [
+        "1959",
+        "3"
+      ],
+      [
+        "1960",
+        "1"
+      ],
+      [
+        "1961",
+        "1"
+      ],
+      [
+        "1962",
+        "2"
+      ],
+      [
+        "1964",
+        "2"
+      ],
+      [
+        "1965",
+        "3"
+      ],
+      [
+        "1966",
+        "1"
+      ],
+      [
+        "1967",
+        "4"
+      ],
+      [
+        "1968",
+        "4"
+      ],
+      [
+        "1970",
+        "5"
+      ],
+      [
+        "1971",
+        "3"
+      ],
+      [
+        "1972",
+        "1"
+      ],
+      [
+        "1973",
+        "2"
+      ],
+      [
+        "1974",
+        "4"
+      ],
+      [
+        "1975",
+        "2"
+      ],
+      [
+        "1976",
+        "3"
+      ],
+      [
+        "1977",
+        "4"
+      ],
+      [
+        "1978",
+        "3"
+      ],
+      [
+        "1979",
+        "4"
+      ],
+      [
+        "1980",
+        "6"
+      ],
+      [
+        "1982",
+        "5"
+      ],
+      [
+        "1983",
+        "6"
+      ],
+      [
+        "1984",
+        "4"
+      ],
+      [
+        "1985",
+        "2"
+      ],
+      [
+        "1986",
+        "2"
+      ],
+      [
+        "1987",
+        "4"
+      ],
+      [
+        "1988",
+        "10"
+      ],
+      [
+        "1989",
+        "2"
+      ],
+      [
+        "1990",
+        "4"
+      ],
+      [
+        "1991",
+        "6"
+      ],
+      [
+        "1992",
+        "5"
+      ],
+      [
+        "1993",
+        "6"
+      ],
+      [
+        "1994",
+        "10"
+      ],
+      [
+        "1995",
+        "3"
+      ],
+      [
+        "1996",
+        "3"
+      ],
+      [
+        "1997",
+        "6"
+      ],
+      [
+        "1998",
+        "6"
+      ],
+      [
+        "1999",
+        "7"
+      ],
+      [
+        "2000",
+        "8"
+      ],
+      [
+        "2001",
+        "13"
+      ],
+      [
+        "2002",
+        "11"
+      ],
+      [
+        "2003",
+        "12"
+      ],
+      [
+        "2004",
+        "17"
+      ],
+      [
+        "2005",
+        "15"
+      ],
+      [
+        "2006",
+        "13"
+      ],
+      [
+        "2007",
+        "18"
+      ],
+      [
+        "2008",
+        "20"
+      ],
+      [
+        "2009",
+        "23"
+      ],
+      [
+        "2010",
+        "18"
+      ],
+      [
+        "2011",
+        "17"
+      ],
+      [
+        "2012",
+        "19"
+      ],
+      [
+        "2013",
+        "2"
+      ]
+    ],
+    "seconds": 0.0023
+  },
+  {
+    "question": "How many distinct admissions have both a primary diagnosis and at least one lab result, joining patients, admissions, diagnoses, and labs?",
+    "reference_sql": "SELECT count(DISTINCT (a.patient_id,a.admission_id)) AS matching_admissions FROM patients p JOIN admissions a ON a.patient_id=p.patient_id JOIN admission_primary_diagnoses d ON d.patient_id=a.patient_id AND d.admission_id=a.admission_id JOIN admission_lab_results r ON r.patient_id=a.patient_id AND r.admission_id=a.admission_id",
+    "columns": [
+      "matching_admissions"
+    ],
+    "rows": [
+      [
+        "372"
+      ]
+    ],
+    "seconds": 0.3684
+  }
+]
